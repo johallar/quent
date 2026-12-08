@@ -33,15 +33,25 @@ async function openOperatorGanttCharts(page: Page) {
 
   for (let index = 0; index < 2; index += 1) {
     const infoCell = infoCells.nth(index);
-    const trigger = infoCell.getByRole('button', { name: 'Timeline views' });
-    await infoCell.hover();
+    const trigger = infoCell.locator('button[data-timeline-views~="Operators"]');
     await expect(trigger).toBeVisible();
+    const pressed = await trigger.getAttribute('aria-pressed');
+    if (pressed !== null) {
+      if (pressed === 'false') {
+        await trigger.click();
+      }
+      await expect(trigger).toHaveAttribute('aria-pressed', 'true');
+      continue;
+    }
+
     await trigger.click();
 
     const operators = page.getByRole('menuitemcheckbox', { name: 'Operators' });
     await expect(operators).toBeVisible();
     if ((await operators.getAttribute('aria-checked')) !== 'true') {
       await operators.click();
+    } else {
+      await page.keyboard.press('Escape');
     }
   }
 

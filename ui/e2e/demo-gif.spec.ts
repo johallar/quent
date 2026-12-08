@@ -121,14 +121,25 @@ async function enableFirstTimelineView(page: Page, label: string) {
     .filter({ has: page.locator(`button[data-timeline-views~="${label}"]`) })
     .first();
   await infoCell.hover();
-  const trigger = infoCell.getByRole('button', { name: 'Timeline views' });
+  const trigger = infoCell.locator(`button[data-timeline-views~="${label}"]`);
   await expect(trigger).toBeVisible();
+  const pressed = await trigger.getAttribute('aria-pressed');
+  if (pressed !== null) {
+    if (pressed === 'false') {
+      await humanClick(page, trigger);
+    }
+    await expect(trigger).toHaveAttribute('aria-pressed', 'true');
+    return;
+  }
+
   await humanClick(page, trigger);
 
   const option = page.getByRole('menuitemcheckbox', { name: label });
   await expect(option).toBeVisible();
   if ((await option.getAttribute('aria-checked')) !== 'true') {
     await humanClick(page, option);
+  } else {
+    await page.keyboard.press('Escape');
   }
 }
 

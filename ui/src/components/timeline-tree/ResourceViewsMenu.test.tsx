@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider as JotaiProvider, createStore } from 'jotai';
 import { describe, expect, it, vi } from 'vite-plus/test';
@@ -38,11 +38,16 @@ describe('ResourceViewsMenu', () => {
     expect(trigger).toHaveAttribute('title', 'Entities');
     expect(trigger).toHaveAttribute('aria-pressed', 'true');
     expect(trigger).toHaveTextContent('E');
+    expect(within(trigger).getByText('1')).toBeInTheDocument();
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 
     await user.click(trigger);
     expect(onActiveChange).toHaveBeenCalledWith(OPTIONS[1].id, false);
     expect(onRowClick).not.toHaveBeenCalled();
+
+    act(() => store.set(expandedIdsAtom, new Set()));
+    expect(trigger).toHaveAttribute('aria-pressed', 'false');
+    expect(within(trigger).queryByText('1')).not.toBeInTheDocument();
   });
 
   it('toggles one option with Space without opening a menu', async () => {
@@ -56,6 +61,30 @@ describe('ResourceViewsMenu', () => {
 
     expect(onActiveChange).toHaveBeenCalledWith(OPTIONS[0].id, true);
     expect(trigger).toHaveFocus();
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('counts only selected sub-rows of the owner while the menu is closed', () => {
+    const store = createStore();
+    store.set(expandedIdsAtom, new Set(['owner', 'another-owners-sub-row']));
+    render(
+      <JotaiProvider store={store}>
+        <ResourceViewsMenu options={OPTIONS} onActiveChange={vi.fn()} />
+      </JotaiProvider>
+    );
+
+    const trigger = screen.getByRole('button', { name: 'Timeline views' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger).toHaveAccessibleDescription('0 selected');
+    expect(within(trigger).queryByText('0')).not.toBeInTheDocument();
+
+    act(() => store.set(expandedIdsAtom, ids => new Set([...ids, OPTIONS[0].id])));
+    expect(trigger).toHaveAccessibleDescription('1 selected');
+    expect(within(trigger).getByText('1')).toBeInTheDocument();
+
+    act(() => store.set(expandedIdsAtom, ids => new Set([...ids, OPTIONS[1].id])));
+    expect(trigger).toHaveAccessibleDescription('2 selected');
+    expect(within(trigger).getByText('2')).toBeInTheDocument();
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
