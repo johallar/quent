@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vite-plus/test';
-import { waitFor, act, fireEvent, within } from '@testing-library/react';
+import { waitFor, act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithQuery } from '@/test/test-utils';
 import { Provider as JotaiProvider, createStore } from 'jotai';
@@ -682,6 +682,26 @@ describe('QueryResourceTree — configurable resource subrows', () => {
     expect(rowTypes).toContain(LONG_ENTITIES_ROW_TYPE);
   });
 
+  it('controls all attached rows from the Resource column header', async () => {
+    const user = userEvent.setup();
+    const store = createStore();
+    renderWithQuery(
+      <JotaiProvider store={store}>
+        <QueryResourceTree engineId="engine-1" queryBundle={makeBundle()} />
+      </JotaiProvider>
+    );
+
+    const trigger = screen.getByRole('button', { name: 'Resource row views' });
+    expect(trigger).toHaveAttribute('title', 'Resource row views');
+    await user.click(trigger);
+    await user.click(
+      screen.getByRole('menuitemcheckbox', { name: 'Expand Operators/Entities rows' })
+    );
+
+    expect(store.get(showNestedChartRowsAtom)).toBe(true);
+    await waitFor(() => expect(capturedExpandedIds).toContain('__long_entities__res-1'));
+  });
+
   it('keeps inactive chart rows attached but out of the visible id set', () => {
     renderWithQuery(
       <JotaiProvider store={createStore()}>
@@ -741,7 +761,7 @@ describe('QueryResourceTree — configurable resource subrows', () => {
     expect(capturedTreeData[0]?.children).toBe(childrenBefore);
   });
 
-  it('toggles attached lanes from the resource Views menu', async () => {
+  it('toggles a sole attached lane directly without opening a menu', async () => {
     const user = userEvent.setup();
     const { getByRole } = renderWithQuery(
       <JotaiProvider store={createStore()}>
@@ -749,36 +769,26 @@ describe('QueryResourceTree — configurable resource subrows', () => {
       </JotaiProvider>
     );
 
-    const viewsButton = getByRole('button', { name: 'Timeline views' });
-    expect(viewsButton).toHaveAttribute('title', 'Timeline views');
+    const viewsButton = getByRole('button', { name: 'Entities' });
+    expect(viewsButton).toHaveAttribute('title', 'Entities');
     expect(viewsButton).toHaveAttribute('data-timeline-views', 'Entities');
-    expect(viewsButton).not.toHaveTextContent('0');
-    expect(viewsButton).not.toHaveTextContent('Views');
+    expect(viewsButton).toHaveTextContent('E');
+    expect(viewsButton).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('menuitemcheckbox', { name: 'Entities' })).not.toBeInTheDocument();
 
     await user.click(viewsButton);
-    const entities = getByRole('menuitemcheckbox', { name: 'Entities' });
-    expect(entities).not.toBeChecked();
-
-    await user.click(entities);
-    await waitFor(() => expect(entities).not.toBeInTheDocument());
-    expect(viewsButton).toHaveAttribute('aria-expanded', 'false');
-    expect(viewsButton).not.toHaveFocus();
 
     const rowId = '__long_entities__res-1';
     await waitFor(() => expect(capturedExpandedIds).toContain(rowId));
+    expect(viewsButton).toHaveAttribute('aria-pressed', 'true');
     expect(capturedTreeData[0]?.children?.[0]?.children?.[0]).toMatchObject({
       id: rowId,
       rowPlacement: 'attached',
     });
 
     await user.click(viewsButton);
-    const selectedEntities = getByRole('menuitemcheckbox', { name: 'Entities' });
-    expect(selectedEntities).toBeChecked();
-
-    fireEvent.pointerDown(document.body);
-    await waitFor(() => expect(selectedEntities).not.toBeInTheDocument());
-    expect(viewsButton).toHaveAttribute('aria-expanded', 'false');
-    expect(viewsButton).not.toHaveFocus();
+    await waitFor(() => expect(capturedExpandedIds).not.toContain(rowId));
+    expect(viewsButton).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('keeps attached charts inactive by default', async () => {

@@ -50,6 +50,38 @@ function ResourceViewMenuItem({
   );
 }
 
+function ResourceViewToggle({
+  option,
+  onActiveChange,
+}: {
+  option: ResourceViewOption;
+  onActiveChange: (id: string, isActive: boolean) => void;
+}) {
+  const isActiveAtom = useMemo(() => atom(get => get(expandedIdsAtom).has(option.id)), [option.id]);
+  const isActive = useAtomValue(isActiveAtom);
+
+  return (
+    <span className="inline-flex w-0 shrink-0 overflow-hidden opacity-0 group-hover/info:ml-1 group-hover/info:w-auto group-hover/info:overflow-visible group-hover/info:opacity-100 focus-within:ml-1 focus-within:w-auto focus-within:overflow-visible focus-within:opacity-100">
+      <Button
+        type="button"
+        variant="outline"
+        size="xs"
+        aria-label={option.label}
+        aria-pressed={isActive}
+        title={option.label}
+        data-timeline-views={option.label}
+        className="h-5 min-w-5 shrink-0 px-1 text-[11px] text-muted-foreground"
+        onClick={event => {
+          event.stopPropagation();
+          onActiveChange(option.id, !isActive);
+        }}
+      >
+        {option.label.charAt(0).toUpperCase()}
+      </Button>
+    </span>
+  );
+}
+
 export function ResourceViewsMenu({ options, onActiveChange }: ResourceViewsMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -57,6 +89,10 @@ export function ResourceViewsMenu({ options, onActiveChange }: ResourceViewsMenu
 
   if (options.length === 0) {
     return null;
+  }
+
+  if (options.length === 1) {
+    return <ResourceViewToggle option={options[0]} onActiveChange={onActiveChange} />;
   }
 
   const stopRowClick = (event: MouseEvent) => event.stopPropagation();

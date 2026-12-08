@@ -30,6 +30,7 @@ import { useTheme, THEME_DARK } from '@/contexts/ThemeContext';
 import { useTabActionSlots } from '@/components/TabActionSlots';
 import { PinnableRowLabel } from './PinnableRowLabel';
 import { PinnedRowsSplit } from './PinnedRowsSplit';
+import { ResourceRowsMenu } from './ResourceRowsMenu';
 import { useSyncedHorizontalScroll } from './useSyncedHorizontalScroll';
 
 const DEFAULT_COLUMN_WIDTHS: ColumnWidth[] = [300, 'auto'];
@@ -167,8 +168,11 @@ export function TimelineTreeTable({
           widthIndex: 0,
           isFirst: true,
           headerContent: (
-            <div className="flex h-full min-w-0 select-none items-center px-3 text-xs font-semibold text-muted-foreground">
+            <div className="flex h-full min-w-0 select-none items-center gap-2 px-3 text-xs font-semibold text-muted-foreground">
               <span className="min-w-0 truncate">Resource</span>
+              <span className="ml-auto inline-flex">
+                <ResourceRowsMenu />
+              </span>
             </div>
           ),
           render: ({ item, isPinned }: { item: TimelineTreeItem; isPinned?: boolean }) => {

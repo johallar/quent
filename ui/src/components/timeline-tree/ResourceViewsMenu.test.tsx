@@ -20,7 +20,46 @@ describe('ResourceViewsMenu', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('lists all view options with their active states and stops row clicks', async () => {
+  it('renders one option as a direct toggle with its initial and accessible name', async () => {
+    const user = userEvent.setup();
+    const onRowClick = vi.fn();
+    const onActiveChange = vi.fn();
+    const store = createStore();
+    store.set(expandedIdsAtom, new Set([OPTIONS[1].id]));
+    render(
+      <JotaiProvider store={store}>
+        <div onClick={onRowClick}>
+          <ResourceViewsMenu options={[OPTIONS[1]]} onActiveChange={onActiveChange} />
+        </div>
+      </JotaiProvider>
+    );
+
+    const trigger = screen.getByRole('button', { name: 'Entities' });
+    expect(trigger).toHaveAttribute('title', 'Entities');
+    expect(trigger).toHaveAttribute('aria-pressed', 'true');
+    expect(trigger).toHaveTextContent('E');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+    await user.click(trigger);
+    expect(onActiveChange).toHaveBeenCalledWith(OPTIONS[1].id, false);
+    expect(onRowClick).not.toHaveBeenCalled();
+  });
+
+  it('toggles one option with Space without opening a menu', async () => {
+    const user = userEvent.setup();
+    const onActiveChange = vi.fn();
+    render(<ResourceViewsMenu options={[OPTIONS[0]]} onActiveChange={onActiveChange} />);
+
+    const trigger = screen.getByRole('button', { name: 'Operators' });
+    trigger.focus();
+    await user.keyboard(' ');
+
+    expect(onActiveChange).toHaveBeenCalledWith(OPTIONS[0].id, true);
+    expect(trigger).toHaveFocus();
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('keeps multiple options in a menu with their active states and stops row clicks', async () => {
     const user = userEvent.setup();
     const onRowClick = vi.fn();
     const onActiveChange = vi.fn();
