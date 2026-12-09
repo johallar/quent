@@ -73,6 +73,7 @@ export { Popover, PopoverTrigger, PopoverContent } from './ui/popover';
 export { PointerTooltipPortal } from './ui/pointer-tooltip-portal';
 export type { PointerPosition } from './ui/pointer-tooltip-portal';
 export { PositionedTooltip } from './ui/positioned-tooltip';
+export { Tooltip, TooltipTrigger, TooltipContent as TooltipPopup } from './ui/tooltip';
 export { ResizablePanelGroup, ResizablePanel, ResizableHandle } from './ui/resizable';
 export { useCollapsiblePanel } from './lib/useCollapsiblePanel';
 export type {

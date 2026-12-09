@@ -34,6 +34,7 @@ async function openOperatorGanttCharts(page: Page) {
   for (let index = 0; index < 2; index += 1) {
     const infoCell = infoCells.nth(index);
     const trigger = infoCell.locator('button[data-timeline-views~="Operators"]');
+    await infoCell.hover();
     await expect(trigger).toBeVisible();
     const pressed = await trigger.getAttribute('aria-pressed');
     if (pressed !== null) {

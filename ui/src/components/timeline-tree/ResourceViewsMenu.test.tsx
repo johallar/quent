@@ -20,12 +20,13 @@ describe('ResourceViewsMenu', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('renders one option as a direct toggle with its initial and accessible name', async () => {
+  it('keeps the single-option toggle visible both on and off', async () => {
     const user = userEvent.setup();
     const onRowClick = vi.fn();
-    const onActiveChange = vi.fn();
     const store = createStore();
-    store.set(expandedIdsAtom, new Set([OPTIONS[1].id]));
+    const onActiveChange = vi.fn((id: string, isActive: boolean) => {
+      store.set(expandedIdsAtom, isActive ? new Set([id]) : new Set());
+    });
     render(
       <JotaiProvider store={store}>
         <div onClick={onRowClick}>
@@ -35,28 +36,56 @@ describe('ResourceViewsMenu', () => {
     );
 
     const trigger = screen.getByRole('button', { name: 'Entities' });
-    expect(trigger).toHaveAttribute('title', 'Entities');
-    expect(trigger).toHaveAttribute('aria-pressed', 'true');
-    expect(trigger).toHaveTextContent('E');
-    expect(within(trigger).getByText('1')).toBeInTheDocument();
+    expect(trigger).not.toHaveAttribute('title');
+    expect(trigger).toHaveAttribute('aria-pressed', 'false');
+    expect(trigger).toBeVisible();
+    expect(trigger).toHaveClass('border-input/60', 'hover:border-muted-foreground/60');
+    expect(trigger).not.toHaveClass('bg-accent');
+    expect(trigger).toHaveTextContent(/^E$/);
+    expect(trigger.lastElementChild).toHaveClass('size-3.5', 'shrink-0');
+    expect(trigger.lastElementChild).toHaveTextContent('E');
+    expect(trigger.querySelector('svg')).toBeNull();
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 
     await user.click(trigger);
-    expect(onActiveChange).toHaveBeenCalledWith(OPTIONS[1].id, false);
-    expect(onRowClick).not.toHaveBeenCalled();
+    expect(onActiveChange).toHaveBeenCalledWith(OPTIONS[1].id, true);
+    expect(trigger).toHaveAttribute('aria-pressed', 'true');
+    expect(trigger).toHaveClass('bg-accent', 'text-accent-foreground');
 
-    act(() => store.set(expandedIdsAtom, new Set()));
+    await user.click(trigger);
+    await user.unhover(trigger);
+    expect(onActiveChange).toHaveBeenLastCalledWith(OPTIONS[1].id, false);
+    expect(onRowClick).not.toHaveBeenCalled();
     expect(trigger).toHaveAttribute('aria-pressed', 'false');
-    expect(within(trigger).queryByText('1')).not.toBeInTheDocument();
+    expect(trigger).toHaveTextContent(/^E$/);
+    expect(trigger).toBeVisible();
+    expect(trigger).toHaveClass('border-input/60');
   });
 
-  it('toggles one option with Space without opening a menu', async () => {
+  it('shows the full single-option name to the right after a short hover delay', async () => {
+    const user = userEvent.setup();
+    render(<ResourceViewsMenu options={[OPTIONS[1]]} onActiveChange={vi.fn()} />);
+
+    const trigger = screen.getByRole('button', { name: 'Entities' });
+    await user.hover(trigger);
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+
+    const tooltip = await screen.findByRole('tooltip');
+    expect(tooltip).toHaveTextContent('Entities');
+    expect(tooltip).toHaveAttribute('data-side', 'right');
+  });
+
+  it('shows the tooltip on keyboard focus and toggles with Space without opening a menu', async () => {
     const user = userEvent.setup();
     const onActiveChange = vi.fn();
     render(<ResourceViewsMenu options={[OPTIONS[0]]} onActiveChange={onActiveChange} />);
 
     const trigger = screen.getByRole('button', { name: 'Operators' });
-    trigger.focus();
+    await user.tab();
+    expect(trigger).toHaveFocus();
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Operators');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
     await user.keyboard(' ');
 
     expect(onActiveChange).toHaveBeenCalledWith(OPTIONS[0].id, true);
@@ -64,7 +93,7 @@ describe('ResourceViewsMenu', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
-  it('counts only selected sub-rows of the owner while the menu is closed', () => {
+  it('counts only selected sub-rows and keeps the badge and caret in one fixed slot', () => {
     const store = createStore();
     store.set(expandedIdsAtom, new Set(['owner', 'another-owners-sub-row']));
     render(
@@ -74,17 +103,23 @@ describe('ResourceViewsMenu', () => {
     );
 
     const trigger = screen.getByRole('button', { name: 'Timeline views' });
+    const caret = trigger.querySelector('.lucide-chevron-down');
+    const indicator = caret?.parentElement;
+    expect(indicator).toHaveClass('size-3.5', 'shrink-0');
+    expect(trigger.firstElementChild).toBe(indicator);
+    expect(trigger.lastElementChild).toHaveClass('size-3.5', 'shrink-0');
+    expect(trigger.lastElementChild?.querySelector('.lucide-layers-3')).not.toBeNull();
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(trigger).toHaveAccessibleDescription('0 selected');
     expect(within(trigger).queryByText('0')).not.toBeInTheDocument();
 
     act(() => store.set(expandedIdsAtom, ids => new Set([...ids, OPTIONS[0].id])));
     expect(trigger).toHaveAccessibleDescription('1 selected');
-    expect(within(trigger).getByText('1')).toBeInTheDocument();
+    expect(within(trigger).getByText('1').parentElement).toBe(indicator);
 
     act(() => store.set(expandedIdsAtom, ids => new Set([...ids, OPTIONS[1].id])));
     expect(trigger).toHaveAccessibleDescription('2 selected');
-    expect(within(trigger).getByText('2')).toBeInTheDocument();
+    expect(within(trigger).getByText('2').parentElement).toBe(indicator);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 

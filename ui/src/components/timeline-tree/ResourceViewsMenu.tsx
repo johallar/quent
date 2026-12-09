@@ -12,6 +12,9 @@ import {
   DropdownMenuContent,
   DropdownMenuLabel,
   DropdownMenuTrigger,
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger,
 } from '@quent/components';
 import { cn } from '@quent/utils';
 import { expandedIdsAtom } from '@/atoms/resourceTree';
@@ -27,22 +30,25 @@ interface ResourceViewsMenuProps {
 }
 
 const rowViewButtonClassName =
-  'ml-1 h-5 shrink-0 gap-0.5 border border-transparent px-[3px] text-[11px] text-muted-foreground group-hover/info:border-input hover:text-foreground focus-visible:border-input focus-visible:text-foreground [&_svg]:size-3.5';
+  'ml-1 h-5 shrink-0 gap-0.5 border px-[3px] text-[11px] text-muted-foreground hover:text-foreground focus-visible:text-foreground [&_svg]:size-3.5';
+const rowViewSlotClassName = 'grid size-3.5 shrink-0 place-items-center';
 
 function useResourceViewActive(id: string) {
   const activeAtom = useMemo(() => atom(get => get(expandedIdsAtom).has(id)), [id]);
   return useAtomValue(activeAtom);
 }
 
-function SelectedViewBadge({ count }: { count: number }) {
-  return count > 0 ? (
-    <Badge
-      aria-hidden="true"
-      className="pointer-events-none h-3 min-w-3 rounded-full border-0 px-0.5 py-0 text-[9px] leading-none tabular-nums"
-    >
-      {count}
-    </Badge>
-  ) : null;
+function ResourceViewMenuIndicator({ count }: { count: number }) {
+  return (
+    <span aria-hidden="true" className={rowViewSlotClassName}>
+      {count > 0 && (
+        <Badge className="pointer-events-none col-start-1 row-start-1 size-3.5 rounded-full border-0 p-0 text-[9px] leading-none tabular-nums group-hover/info:invisible group-focus-visible/views:invisible group-data-[state=open]/views:invisible">
+          {count > 9 ? '9+' : count}
+        </Badge>
+      )}
+      <ChevronDown className="invisible col-start-1 row-start-1 group-hover/info:visible group-focus-visible/views:visible group-data-[state=open]/views:visible" />
+    </span>
+  );
 }
 
 function ResourceViewMenuItem({
@@ -79,28 +85,38 @@ function ResourceViewToggle({
   const isActive = useResourceViewActive(option.id);
 
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="xs"
-      aria-label={option.label}
-      aria-pressed={isActive}
-      title={option.label}
-      data-timeline-views={option.label}
-      className={cn(rowViewButtonClassName, 'group/views')}
-      onClick={event => {
-        event.stopPropagation();
-        onActiveChange(option.id, !isActive);
-      }}
-    >
-      <span aria-hidden="true" className="grid size-3.5 shrink-0 place-items-center">
-        <Layers3 className="group-hover/info:hidden group-focus-visible/views:hidden" />
-        <span className="hidden group-hover/info:inline group-focus-visible/views:inline">
-          {option.label.charAt(0).toUpperCase()}
-        </span>
-      </span>
-      <SelectedViewBadge count={Number(isActive)} />
-    </Button>
+    <Tooltip>
+      <TooltipTrigger
+        delay={150}
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            aria-label={option.label}
+            aria-pressed={isActive}
+            data-timeline-views={option.label}
+            className={cn(
+              rowViewButtonClassName,
+              isActive
+                ? 'border-input bg-accent text-accent-foreground'
+                : 'border-input/60 hover:border-muted-foreground/60 focus-visible:border-muted-foreground/60 [.dark_&]:text-muted-foreground/75 [.dark_&]:hover:text-foreground [.dark_&]:focus-visible:text-foreground'
+            )}
+            onClick={event => {
+              event.stopPropagation();
+              onActiveChange(option.id, !isActive);
+            }}
+          >
+            <span aria-hidden="true" className={rowViewSlotClassName}>
+              {option.label.charAt(0).toUpperCase()}
+            </span>
+          </Button>
+        }
+      />
+      <TooltipPopup side="right" sideOffset={6}>
+        {option.label}
+      </TooltipPopup>
+    </Tooltip>
   );
 }
 
@@ -150,16 +166,14 @@ function ResourceViewsDropdown({ options, onActiveChange }: ResourceViewsMenuPro
           data-timeline-views={options.map(option => option.label).join(' ')}
           className={cn(
             rowViewButtonClassName,
-            'group/views data-[state=open]:border-input data-[state=open]:bg-accent'
+            'group/views border-transparent group-hover/info:border-input focus-visible:border-input data-[state=open]:border-input data-[state=open]:bg-accent'
           )}
           onClick={stopRowClick}
         >
-          <Layers3 aria-hidden="true" />
-          <SelectedViewBadge count={selectedCount} />
-          <ChevronDown
-            aria-hidden="true"
-            className="hidden group-hover/info:block group-focus-visible/views:block group-data-[state=open]/views:block"
-          />
+          <ResourceViewMenuIndicator count={selectedCount} />
+          <span aria-hidden="true" className={rowViewSlotClassName}>
+            <Layers3 />
+          </span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
