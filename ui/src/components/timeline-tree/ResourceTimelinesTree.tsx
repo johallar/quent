@@ -45,6 +45,7 @@ import {
 } from '@/hooks/useExpandedIds';
 import { usePinnedIds } from '@/hooks/usePinnedIds';
 import { PinnedRowPath } from './PinnedRowPath';
+import type { ResourceRowGroup } from './ResourceRowsMenu';
 import { ResourceViewsMenu } from './ResourceViewsMenu';
 import type { ResourceTimelineSubRow } from './sub-rows';
 import { TimelineTreeFilterControls } from './TimelineTreeFilterControls';
@@ -204,19 +205,27 @@ export function useResourceTimelinesTreeModel({
     [injectSubRows, rootItem, subRowTypes]
   );
   const showNestedChartRows = useShowNestedChartRows();
-  const attachedRowIds = useMemo(() => {
-    const rowIds: string[] = [];
-    const visit = (item: TimelineTreeItem) => {
+  const attachedRowGroups = useMemo<ResourceRowGroup[]>(() => {
+    const idsByType = new Map<string, string[]>(subRows.map(({ rowType }) => [rowType, []]));
+    const visit = (item: TreeTableItem) => {
       for (const child of item.children ?? []) {
-        if (subRowTypes.has(child.type)) {
-          rowIds.push(child.id);
+        if (child.rowPlacement === 'attached') {
+          idsByType.get(child.type)?.push(child.id);
         }
         visit(child);
       }
     };
-    visit(fullTree as TimelineTreeItem);
-    return rowIds;
-  }, [fullTree, subRowTypes]);
+    visit(fullTree);
+    return subRows.map(({ rowType, label }) => ({
+      rowType,
+      label,
+      rowIds: idsByType.get(rowType) ?? [],
+    }));
+  }, [fullTree, subRows]);
+  const attachedRowIds = useMemo(
+    () => attachedRowGroups.flatMap(group => group.rowIds),
+    [attachedRowGroups]
+  );
   useInitializeAttachedRows(attachedRowIds, showNestedChartRows);
 
   const trees = useMemo(() => {
@@ -506,6 +515,7 @@ export function useResourceTimelinesTreeModel({
     trees: trees as TimelineTreeItem[],
     rowPinning,
     emptyMessage: 'No resources match this filter.',
+    attachedRowGroups,
     initialSelectedItemId: rootItem.id,
     expandedIds,
     highlightedItemIds,

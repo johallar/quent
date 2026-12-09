@@ -682,24 +682,46 @@ describe('QueryResourceTree — configurable resource subrows', () => {
     expect(rowTypes).toContain(LONG_ENTITIES_ROW_TYPE);
   });
 
-  it('controls all attached rows from the Resource column header', async () => {
+  it('controls Operators and Entities independently from the Resource column header', async () => {
     const user = userEvent.setup();
     const store = createStore();
     renderWithQuery(
       <JotaiProvider store={store}>
-        <QueryResourceTree engineId="engine-1" queryBundle={makeBundle()} />
+        <QueryResourceTree engineId="engine-1" queryBundle={withPlanWorker(makeWorkerBundle())} />
       </JotaiProvider>
     );
 
     const trigger = screen.getByRole('button', { name: 'Resource row views' });
     expect(trigger).toHaveAttribute('title', 'Resource row views');
     await user.click(trigger);
-    await user.click(
-      screen.getByRole('menuitemcheckbox', { name: 'Expand Operators/Entities rows' })
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Operators' }));
+    await waitFor(() => expect(capturedExpandedIds).toContain('__operator_timeline__worker-id-1'));
+    expect(capturedExpandedIds).not.toContain('__long_entities__res-1');
+
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Operators' })).toBeChecked();
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Entities' }));
+    await waitFor(() => expect(capturedExpandedIds).toContain('__long_entities__res-1'));
+    expect(capturedExpandedIds).toContain('__operator_timeline__worker-id-1');
+    expect(store.get(showNestedChartRowsAtom)).toBe(false);
+  });
+
+  it('includes filtered-out resources in the header checkbox state and action', async () => {
+    const user = userEvent.setup();
+    const store = createStore();
+    store.set(resourceFilterAtom, { ...EMPTY_RESOURCE_FILTER, search: 'GPU 0' });
+    renderWithQuery(
+      <JotaiProvider store={store}>
+        <QueryResourceTree engineId="engine-1" queryBundle={makeTwoResourceBundle()} />
+      </JotaiProvider>
     );
 
-    expect(store.get(showNestedChartRowsAtom)).toBe(true);
-    await waitFor(() => expect(capturedExpandedIds).toContain('__long_entities__res-1'));
+    await user.click(screen.getByRole('button', { name: 'Entities' }));
+    await user.click(screen.getByRole('button', { name: 'Resource row views' }));
+    const checkbox = screen.getByRole('menuitemcheckbox', { name: 'Entities' });
+    expect(checkbox).toHaveAttribute('aria-checked', 'mixed');
+    await user.click(checkbox);
+    await waitFor(() => expect(capturedExpandedIds).toContain('__long_entities__res-2'));
+    expect(checkbox).toBeChecked();
   });
 
   it('keeps inactive chart rows attached but out of the visible id set', () => {

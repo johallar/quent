@@ -3,7 +3,7 @@
 
 import * as React from 'react';
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
-import { Check } from 'lucide-react';
+import { Check, Minus } from 'lucide-react';
 
 import { cn } from '@quent/utils';
 
@@ -84,8 +84,8 @@ DropdownMenuItem.displayName = DropdownMenuPrimitive.Item.displayName;
 
 const DropdownMenuCheckboxItem = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.CheckboxItem>,
-  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.CheckboxItem>
->(({ className, children, checked, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.CheckboxItem> & { showBox?: boolean }
+>(({ className, children, checked, showBox = false, ...props }, ref) => (
   <DropdownMenuPrimitive.CheckboxItem
     ref={ref}
     className={cn(
@@ -95,9 +95,19 @@ const DropdownMenuCheckboxItem = React.forwardRef<
     checked={checked}
     {...props}
   >
-    <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
+    <span
+      aria-hidden="true"
+      className={cn(
+        'absolute left-2 flex size-3.5 items-center justify-center',
+        showBox && 'rounded-[3px] border border-muted-foreground/60'
+      )}
+    >
       <DropdownMenuPrimitive.ItemIndicator>
-        <Check className="h-4 w-4" />
+        {checked === 'indeterminate' ? (
+          <Minus className="size-3 text-muted-foreground" />
+        ) : (
+          <Check className={showBox ? 'size-3' : 'size-4'} />
+        )}
       </DropdownMenuPrimitive.ItemIndicator>
     </span>
     {children}

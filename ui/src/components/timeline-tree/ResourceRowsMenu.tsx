@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
+import { atom, useAtomValue, useSetAtom } from 'jotai';
 import { ChevronDown, Layers3 } from 'lucide-react';
 import {
   Button,
@@ -11,23 +12,64 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@quent/components';
-import { useSetShowNestedChartRows, useShowNestedChartRows } from '@quent/hooks';
+import { expandedIdsAtom } from '@/atoms/resourceTree';
 
-export function ResourceRowsMenu() {
-  const showNestedRows = useShowNestedChartRows();
-  const setShowNestedRows = useSetShowNestedChartRows();
-  const [isOpen, setIsOpen] = useState(false);
+export interface ResourceRowGroup {
+  rowType: string;
+  label: string;
+  rowIds: readonly string[];
+}
+
+function ResourceRowGroupCheckbox({ group: { label, rowIds } }: { group: ResourceRowGroup }) {
+  const checkedAtom = useMemo(
+    () =>
+      atom<boolean | 'indeterminate'>(get => {
+        const expandedIds = get(expandedIdsAtom);
+        if (!rowIds.some(id => expandedIds.has(id))) {
+          return false;
+        }
+        return rowIds.every(id => expandedIds.has(id)) ? true : 'indeterminate';
+      }),
+    [rowIds]
+  );
+  const checked = useAtomValue(checkedAtom);
+  const setExpandedIds = useSetAtom(expandedIdsAtom);
+
+  return (
+    <DropdownMenuCheckboxItem
+      showBox
+      disabled={rowIds.length === 0}
+      checked={checked}
+      onSelect={event => event.preventDefault()}
+      onCheckedChange={show => {
+        setExpandedIds(previous => {
+          const next = new Set(previous);
+          for (const id of rowIds) {
+            if (show) {
+              next.add(id);
+            } else {
+              next.delete(id);
+            }
+          }
+          return next;
+        });
+      }}
+    >
+      {label}
+    </DropdownMenuCheckboxItem>
+  );
+}
+
+export function ResourceRowsMenu({ groups }: { groups: readonly ResourceRowGroup[] }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const pointerCloseRef = useRef(false);
 
   return (
     <DropdownMenu
-      open={isOpen}
       onOpenChange={open => {
         if (open) {
           pointerCloseRef.current = false;
         }
-        setIsOpen(open);
       }}
     >
       <DropdownMenuTrigger asChild>
@@ -46,7 +88,6 @@ export function ResourceRowsMenu() {
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="min-w-52"
         onCloseAutoFocus={event => {
           // Only blur after pointer dismissal so keyboard users keep focus on the trigger.
           if (pointerCloseRef.current) {
@@ -60,17 +101,9 @@ export function ResourceRowsMenu() {
         }}
       >
         <DropdownMenuLabel className="text-xs">Resource rows</DropdownMenuLabel>
-        <DropdownMenuCheckboxItem
-          checked={showNestedRows}
-          onPointerDown={() => {
-            pointerCloseRef.current = true;
-          }}
-          onCheckedChange={checked => {
-            setShowNestedRows(checked === true);
-          }}
-        >
-          {showNestedRows ? 'Collapse' : 'Expand'} Operators/Entities rows
-        </DropdownMenuCheckboxItem>
+        {groups.map(group => (
+          <ResourceRowGroupCheckbox key={group.rowType} group={group} />
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );

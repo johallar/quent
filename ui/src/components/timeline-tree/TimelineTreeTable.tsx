@@ -30,7 +30,7 @@ import { useTheme, THEME_DARK } from '@/contexts/ThemeContext';
 import { useTabActionSlots } from '@/components/TabActionSlots';
 import { PinnableRowLabel } from './PinnableRowLabel';
 import { PinnedRowsSplit } from './PinnedRowsSplit';
-import { ResourceRowsMenu } from './ResourceRowsMenu';
+import { ResourceRowsMenu, type ResourceRowGroup } from './ResourceRowsMenu';
 import { useSyncedHorizontalScroll } from './useSyncedHorizontalScroll';
 
 const DEFAULT_COLUMN_WIDTHS: ColumnWidth[] = [300, 'auto'];
@@ -76,6 +76,7 @@ export interface PinningControls {
 }
 
 export interface TimelineTreeControls {
+  attachedRowGroups?: readonly ResourceRowGroup[];
   emptyMessage?: string;
   filters?: ReactNode;
   initialSelectedItemId?: string;
@@ -151,7 +152,7 @@ export function TimelineTreeTable({
     }
     return { data, modelsByItemId };
   }, [trees]);
-  const { pinning } = controls;
+  const { attachedRowGroups, pinning } = controls;
   const getRowHeight = useCallback(
     (item: { id: string }) => {
       const timelineItem = item as TimelineTreeItem;
@@ -170,9 +171,11 @@ export function TimelineTreeTable({
           headerContent: (
             <div className="flex h-full min-w-0 select-none items-center gap-2 px-3 text-xs font-semibold text-muted-foreground">
               <span className="min-w-0 truncate">Resource</span>
-              <span className="ml-auto inline-flex">
-                <ResourceRowsMenu />
-              </span>
+              {!!attachedRowGroups?.length && (
+                <span className="mr-1.5 ml-auto inline-flex shrink-0">
+                  <ResourceRowsMenu groups={attachedRowGroups} />
+                </span>
+              )}
             </div>
           ),
           render: ({ item, isPinned }: { item: TimelineTreeItem; isPinned?: boolean }) => {
@@ -214,7 +217,15 @@ export function TimelineTreeTable({
             modelsByItemId.get(item.id)?.renderTimeline(item, isPinned) ?? null,
         },
       ] satisfies Column<TimelineTreeItem>[],
-    [controls.onZoomChange, controls.timelineData, durationSeconds, isDark, modelsByItemId, pinning]
+    [
+      attachedRowGroups,
+      controls.onZoomChange,
+      controls.timelineData,
+      durationSeconds,
+      isDark,
+      modelsByItemId,
+      pinning,
+    ]
   );
 
   const hasPinnedSection = pinning != null && (pinning.items.length > 0 || pinning.hiddenCount > 0);
