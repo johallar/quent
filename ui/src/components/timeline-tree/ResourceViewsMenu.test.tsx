@@ -39,41 +39,67 @@ describe('ResourceViewsMenu', () => {
     expect(trigger).not.toHaveAttribute('title');
     expect(trigger).toHaveAttribute('aria-pressed', 'false');
     expect(trigger).toBeVisible();
-    expect(trigger).toHaveClass('border-input/60', 'hover:border-muted-foreground/60');
+    expect(trigger).toHaveClass(
+      'border-input/60',
+      'hover:border-muted-foreground/60',
+      'opacity-43',
+      'group-hover/tree-row:not-hover:not-focus-visible:opacity-90',
+      'group-hover/tree-row:not-hover:not-focus-visible:border-muted-foreground/45',
+      'group-hover/tree-row:not-hover:not-focus-visible:text-foreground/90',
+      'hover:opacity-100',
+      'focus-visible:opacity-100'
+    );
     expect(trigger).not.toHaveClass('bg-accent');
-    expect(trigger).toHaveTextContent(/^E$/);
+    expect(trigger).toHaveTextContent(/^EN$/);
     expect(trigger.lastElementChild).toHaveClass('size-3.5', 'shrink-0');
-    expect(trigger.lastElementChild).toHaveTextContent('E');
     expect(trigger.querySelector('svg')).toBeNull();
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 
     await user.click(trigger);
+    await user.unhover(trigger);
     expect(onActiveChange).toHaveBeenCalledWith(OPTIONS[1].id, true);
     expect(trigger).toHaveAttribute('aria-pressed', 'true');
-    expect(trigger).toHaveClass('bg-accent', 'text-accent-foreground');
+    expect(trigger).toHaveClass(
+      'border-muted-foreground/45',
+      'bg-accent',
+      'text-accent-foreground',
+      'opacity-100'
+    );
+    expect(trigger).not.toHaveClass('group-hover/tree-row:not-hover:not-focus-visible:opacity-90');
 
     await user.click(trigger);
     await user.unhover(trigger);
     expect(onActiveChange).toHaveBeenLastCalledWith(OPTIONS[1].id, false);
     expect(onRowClick).not.toHaveBeenCalled();
     expect(trigger).toHaveAttribute('aria-pressed', 'false');
-    expect(trigger).toHaveTextContent(/^E$/);
+    expect(trigger).toHaveTextContent(/^EN$/);
     expect(trigger).toBeVisible();
     expect(trigger).toHaveClass('border-input/60');
   });
 
-  it('shows the full single-option name to the right after a short hover delay', async () => {
-    const user = userEvent.setup();
-    render(<ResourceViewsMenu options={[OPTIONS[1]]} onActiveChange={vi.fn()} />);
+  it.each(OPTIONS)(
+    'shows the next action for $label to the right after a short hover delay',
+    async option => {
+      const user = userEvent.setup();
+      const store = createStore();
+      render(
+        <JotaiProvider store={store}>
+          <ResourceViewsMenu options={[option]} onActiveChange={vi.fn()} />
+        </JotaiProvider>
+      );
 
-    const trigger = screen.getByRole('button', { name: 'Entities' });
-    await user.hover(trigger);
-    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+      const trigger = screen.getByRole('button', { name: option.label });
+      await user.hover(trigger);
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 
-    const tooltip = await screen.findByRole('tooltip');
-    expect(tooltip).toHaveTextContent('Entities');
-    expect(tooltip).toHaveAttribute('data-side', 'right');
-  });
+      const tooltip = await screen.findByRole('tooltip');
+      expect(tooltip).toHaveTextContent(`Show ${option.label}`);
+      expect(tooltip).toHaveAttribute('data-side', 'right');
+
+      act(() => store.set(expandedIdsAtom, new Set([option.id])));
+      expect(tooltip).toHaveTextContent(`Hide ${option.label}`);
+    }
+  );
 
   it('shows the tooltip on keyboard focus and toggles with Space without opening a menu', async () => {
     const user = userEvent.setup();
@@ -81,9 +107,10 @@ describe('ResourceViewsMenu', () => {
     render(<ResourceViewsMenu options={[OPTIONS[0]]} onActiveChange={onActiveChange} />);
 
     const trigger = screen.getByRole('button', { name: 'Operators' });
+    expect(trigger).toHaveTextContent(/^OP$/);
     await user.tab();
     expect(trigger).toHaveFocus();
-    expect(screen.getByRole('tooltip')).toHaveTextContent('Operators');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Show Operators');
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
     await user.keyboard(' ');

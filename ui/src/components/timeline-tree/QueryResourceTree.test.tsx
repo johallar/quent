@@ -793,7 +793,7 @@ describe('QueryResourceTree — configurable resource subrows', () => {
 
     const viewsButton = getByRole('button', { name: 'Entities' });
     expect(viewsButton).toHaveAttribute('data-timeline-views', 'Entities');
-    expect(viewsButton).toHaveTextContent('E');
+    expect(viewsButton).toHaveTextContent(/^EN$/);
     expect(viewsButton).toHaveAttribute('aria-pressed', 'false');
     expect(screen.queryByRole('menuitemcheckbox', { name: 'Entities' })).not.toBeInTheDocument();
 

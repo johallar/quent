@@ -53,7 +53,7 @@ type FlatTreeRow = {
 };
 
 const rowSurfaceClasses =
-  'relative cursor-pointer transition-colors hover:bg-secondary/10 data-[selected=true]:bg-secondary/70';
+  'group/tree-row relative cursor-pointer transition-colors hover:bg-secondary/10 data-[selected=true]:bg-secondary/70';
 
 // Thin left-edge accent bar used to indicate a row's relation to a hovered
 // query plan operator
@@ -100,7 +100,7 @@ function TreeTableRow({
       data-index={virtual?.index}
       className={cn(
         isPinned
-          ? 'relative flex min-w-0 items-center'
+          ? 'group/tree-row relative flex min-w-0 items-center'
           : `flex text-left items-center text-foreground w-full min-w-0 px-0 outline-none ${rowSurfaceClasses}`,
         !isPinned && treeVariants(),
         !isPinned && isSelected && selectedTreeVariants(),

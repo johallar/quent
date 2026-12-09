@@ -98,23 +98,30 @@ function ResourceViewToggle({
             data-timeline-views={option.label}
             className={cn(
               rowViewButtonClassName,
+              'font-mono transition',
               isActive
-                ? 'border-input bg-accent text-accent-foreground'
-                : 'border-input/60 hover:border-muted-foreground/60 focus-visible:border-muted-foreground/60 [.dark_&]:text-muted-foreground/75 [.dark_&]:hover:text-foreground [.dark_&]:focus-visible:text-foreground'
+                ? 'border-muted-foreground/45 bg-accent text-accent-foreground opacity-100'
+                : [
+                    'border-input/60 opacity-43 hover:border-muted-foreground/60 focus-visible:border-muted-foreground/60',
+                    'group-hover/tree-row:not-hover:not-focus-visible:border-muted-foreground/45',
+                    'group-hover/tree-row:not-hover:not-focus-visible:opacity-90 hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100',
+                    'group-hover/tree-row:not-hover:not-focus-visible:text-foreground/90',
+                    '[.dark_&]:text-muted-foreground/75 [.dark_&]:hover:text-foreground [.dark_&]:focus-visible:text-foreground',
+                  ]
             )}
             onClick={event => {
               event.stopPropagation();
               onActiveChange(option.id, !isActive);
             }}
           >
-            <span aria-hidden="true" className={rowViewSlotClassName}>
-              {option.label.charAt(0).toUpperCase()}
+            <span aria-hidden="true" className="flex size-3.5 shrink-0 items-center justify-center">
+              {option.label.slice(0, 2).toUpperCase()}
             </span>
           </Button>
         }
       />
       <TooltipPopup side="right" sideOffset={6}>
-        {option.label}
+        {`${isActive ? 'Hide' : 'Show'} ${option.label}`}
       </TooltipPopup>
     </Tooltip>
   );
