@@ -1,6 +1,10 @@
 name: Benchmarks
 
 on:
+  pull_request:
+    paths:
+      - "experimental/vibe/bench-plot/**"
+      - ".github/workflows/benchmarks.yml"
   push:
     branches:
       - "pull-request/[0-9]+"
@@ -22,6 +26,21 @@ permissions:
   contents: read
 
 jobs:
+  check-plot:
+    name: Check benchmark plot
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
+        with:
+          cache: false
+      - run: pixi run --frozen pnpm --dir experimental/vibe/bench-plot install --frozen-lockfile
+      - run: pixi run --frozen pnpm --dir experimental/vibe/bench-plot check
+      - run: pixi run --frozen pnpm --dir experimental/vibe/bench-plot test
+
   benchmark:
     name: Run instrumentation benchmarks
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/pull-request/'))

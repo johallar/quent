@@ -22,15 +22,15 @@
     "prebuild": "pnpm schema:build",
     "build": "vp build && tsc -p tsconfig.build.json",
     "precheck": "pnpm schema:build",
-    "check": "svelte-check --workspace ./src --tsconfig ../tsconfig.json --config ../vite.config.ts && tsc --noEmit",
+    "check": "svelte-check --tsconfig ./tsconfig.svelte.json --config ./vite.config.ts && tsc --noEmit --project tsconfig.svelte.json --runExternalCode",
     "lint": "vp lint src tests",
     "test": "vp test run",
     "pretest": "pnpm schema:build"
   },
   "dependencies": {
+    "@quent/schema": "link:../../../../crates/schema/ts",
     "@xyflow/svelte": "catalog:",
-    "elkjs": "catalog:",
-    "@quent/schema": "link:../../../../crates/schema/ts"
+    "elkjs": "catalog:"
   },
   "peerDependencies": {
     "svelte": ">=5.0.0"
@@ -41,6 +41,7 @@
     }
   },
   "devDependencies": {
+    "@sveltejs/ts-content-mapper": "catalog:",
     "@sveltejs/vite-plugin-svelte": "catalog:",
     "jsdom": "catalog:",
     "svelte": "catalog:",

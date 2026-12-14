@@ -4,13 +4,16 @@
   "version": "0.2.0",
   "type": "module",
   "packageManager": "pnpm@11.19.0",
-  "engines": { "node": ">=24.11.0", "pnpm": ">=11.19.0" },
+  "engines": {
+    "node": ">=24.11.0",
+    "pnpm": ">=11.19.0"
+  },
   "scripts": {
     "dev": "vite",
     "serve": "node scripts/site.mjs serve",
     "build": "node scripts/site.mjs build",
     "build:single": "node scripts/site.mjs build-single",
-    "check": "svelte-check --tsconfig ./tsconfig.json && tsc --noEmit",
+    "check": "svelte-check --tsconfig ./tsconfig.json && tsc --noEmit --runExternalCode",
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
@@ -18,12 +21,13 @@
     "svelte": "^5.59.2"
   },
   "devDependencies": {
+    "@sveltejs/ts-content-mapper": "0.2.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
     "@tailwindcss/vite": "^4.3.5",
     "daisyui": "^5.8.3",
+    "svelte-check": "4.8.0",
     "tailwindcss": "^4.3.5",
-    "svelte-check": "^4.7.8",
-    "typescript": "^6.0.3",
+    "typescript": "7.1.1-rc",
     "vite": "^8.4.0"
   }
 }
