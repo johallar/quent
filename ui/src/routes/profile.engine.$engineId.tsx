@@ -77,13 +77,19 @@ function ProfileLayout() {
     from: '/profile/engine/$engineId/query/$queryId/entities',
     shouldThrow: false,
   });
+  const summaryMatch = useMatch({
+    from: '/profile/engine/$engineId/query/$queryId/summary',
+    shouldThrow: false,
+  });
   const activeTab = timelineMatch
     ? 'timeline'
     : operatorsMatch
       ? 'operators'
       : entitiesMatch
         ? 'entities'
-        : undefined;
+        : summaryMatch
+          ? 'summary'
+          : undefined;
   const hasQuery = queryId !== undefined;
   const isQueryReady = !hasQuery || queryMatch?.status === 'success';
   const providerScopeKey = queryId ? `${engineId}:${queryId}` : null;
@@ -155,7 +161,7 @@ function ProfileLayout() {
             restoring={stateResolution.sourceId === applicationViewStateRepository.id}
           />
         )}
-        {queryId && (
+        {activeTab && (
           <QueryToolbar>
             <CopyLinkButton />
           </QueryToolbar>
