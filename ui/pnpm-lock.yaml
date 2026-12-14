@@ -85,6 +85,9 @@ importers:
       '@quent/hooks':
         specifier: workspace:*
         version: link:packages/@quent/hooks
+      '@quent/query-analysis':
+        specifier: workspace:*
+        version: link:packages/@quent/query-analysis
       '@quent/schema':
         specifier: workspace:*
         version: link:../crates/schema/ts

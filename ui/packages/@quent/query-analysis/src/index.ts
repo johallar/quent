@@ -31,3 +31,4 @@ export { analyzeQueryLifecycle } from './queryLifecycle';
 export type { LifecycleOffset, QueryLifecycleAnalysis } from './queryLifecycle';
 export { analyzeQueryStructure } from './queryStructure';
 export type { QueryStructureAnalysis, StructureEdge, StructurePlanTree } from './queryStructure';
+export { compareRunSets, MIN_RUNS_PER_GROUP } from './runSetComparison';

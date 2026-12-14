@@ -4,6 +4,20 @@ A front end for query profiling instrumentation
 
 ![Quent overview demo](./docs/screenshots/demo.gif)
 
+## Compare runs
+
+From the engine catalog, open **Compare runs** and assign at least three engines
+to each of **Baseline** and **Candidate**. The runs must be available in the
+same engine catalog. Record the same workload in both configurations and
+interleave the runs when possible.
+
+Queries match by name, not by their recorded IDs. Use the same unique name
+for each logical query across runs. Quent counts one completed duration per
+name per run and shows the number of usable samples alongside each median and
+min–max range. With at least three usable samples on each side, a median change
+at or below the wider range's width is marked **Within noise**. This is an
+exploratory heuristic, not a statistical significance test.
+
 ## Tech Stack
 
 - **React** - UI library

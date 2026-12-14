@@ -5,7 +5,7 @@ import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Server } from 'lucide-react';
 import { fetchListEngines } from '@quent/client';
-import { DataText } from '@quent/components';
+import { Button, DataText } from '@quent/components';
 import type { Engine } from '@quent/utils';
 import {
   EntityCatalogTable,
@@ -33,6 +33,11 @@ export function EngineSelectionPage() {
 
   return (
     <div className="mx-auto flex h-full min-h-0 w-full max-w-7xl flex-col px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mb-3 flex shrink-0 justify-end">
+        <Button variant="outline" asChild>
+          <Link to="/compare-runs">Compare runs</Link>
+        </Button>
+      </div>
       <EntityCatalogTable
         title="Select an engine"
         description="Search recorded engines and compare their runtime metadata before choosing a query."
