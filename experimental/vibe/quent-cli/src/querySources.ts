@@ -19,6 +19,7 @@ export interface QuerySource {
   id: string;
   label: string;
   api: QuerySourceApi;
+  databaseRunId?: string;
 }
 
 export type QuerySourceCliValue = string | string[] | boolean | undefined;
@@ -220,6 +221,7 @@ export function databaseQuerySources(
       ),
       label:
         handle.viewers.length === 1 ? `db ${handle.run}` : `db ${handle.run} · ${viewer.label}`,
+      databaseRunId: handle.run,
       api: createApi(viewer.apiBaseUrl, signal),
     }))
   );
@@ -347,7 +349,8 @@ export async function withQuerySources<T>(
   values: QuerySourceCliValues,
   inputText: InputText,
   run: (session: QuerySourceSession) => Promise<T>,
-  runtime: QuerySourceRuntime = defaultRuntime
+  runtime: QuerySourceRuntime = defaultRuntime,
+  requiredDatabaseRuns: readonly string[] = []
 ): Promise<T | undefined> {
   if (reusableState?.interrupted) {
     return undefined;
@@ -365,7 +368,8 @@ export async function withQuerySources<T>(
     optionalId(values['api-base']) ?? optionalId(process.env.QUENT_API_BASE_URL);
   const apiBase = (configuredLocalApiBase ?? 'http://localhost:8080/api').replace(/\/+$/u, '');
   const abortController = reusableState?.abortController ?? new AbortController();
-  const databaseRuns = await resolveDatabaseRunIds(values, inputText, abortController.signal);
+  const explicitRuns = await resolveDatabaseRunIds(values, inputText, abortController.signal);
+  const databaseRuns = [...new Set([...explicitRuns, ...requiredDatabaseRuns])];
   const databaseMode = Boolean(values.db) || databaseRuns.length > 0;
   const includeLocal = !databaseMode || configuredLocalApiBase !== undefined;
 

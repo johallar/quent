@@ -3,8 +3,8 @@
 
 # Question CLI
 
-Experimental Quent CLI for discovering query-engine captures and answering
-deterministic questions from one query bundle.
+Experimental Quent CLI for discovering query-engine captures, answering
+questions about query bundles, and comparing recorded runs.
 
 This project has the unstable, agent-authored status described by the parent
 [`vibe`](../README.md) directory.
@@ -52,6 +52,43 @@ pixi run pnpm --dir experimental/vibe/quent-cli ask query-diff
 ```
 
 See [Query diff CLI](./query-diff-cli.md) for the detailed comparison contract.
+
+## Compare sets of runs
+
+Pass at least three distinct run IDs for each configuration. `run-compare`
+opens the database runs automatically; no duplicate `--db-run` flags are needed:
+
+```sh
+pixi run pnpm --dir experimental/vibe/quent-cli ask run-compare \
+  --db-api-base-url https://benchmark.example.test \
+  --baseline 6647 --baseline 6651 --baseline 6655 \
+  --candidate 6649 --candidate 6653 --candidate 6657
+```
+
+A bare run ID must have one viewer and one engine. For a run with several
+viewers or engines, use `ask engines --db-run RUN_ID --json` to discover
+the source and engine IDs, then pass `--db-run RUN_ID` along with a
+`--baseline SOURCE_ID:ENGINE_ID` or `--candidate SOURCE_ID:ENGINE_ID`
+selection. Quote source IDs containing `#`. A database run still counts only
+once, regardless of how many viewers or engines it has.
+
+For a local catalog, select engines as `local:ENGINE_ID` (one engine per
+recorded run). Use `--api-base` to specify the local API, including when
+mixing local and database runs. In a JSON session, register all database runs
+with `--db-run` when starting the session, then pass only the group selections
+to `run-compare`.
+
+Record the same workload in both configurations, interleaving runs if
+possible. Use the same unique query names across runs. The CLI reports each
+group’s median, min–max range, and usable sample count, plus the signed duration
+and percentage changes from baseline to candidate. A change is **Within noise** if
+its magnitude is no larger than the wider observed range; that check needs
+three usable samples on each side and is not a significance test. Unnamed,
+duplicate-within-run, and incomplete queries do not contribute duration
+samples. A zero baseline median has no percentage change.
+
+Add `--json` for versioned output with source and engine provenance. The
+duration fields (`median`, `min`, `max`, and `delta`) are in seconds.
 
 ## Database sources
 

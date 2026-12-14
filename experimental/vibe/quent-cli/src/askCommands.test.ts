@@ -14,6 +14,7 @@ describe('ask command dispatcher', () => {
       'operator-facts',
       'operator-statistics-summary',
       'query-diff',
+      'run-compare',
     ]);
     expect(askUsage).toContain('pnpm ask <command>');
     expect(askUsage).not.toContain('query-groups');
@@ -32,6 +33,7 @@ describe('ask command dispatcher', () => {
       'pnpm ask operator-statistics-summary'
     );
     expect(getAskCommand('query-diff').usage).toContain('pnpm ask query-diff');
+    expect(getAskCommand('run-compare').usage).toContain('pnpm ask run-compare');
   });
 
   it('supports database-backed sources in every command', () => {
@@ -75,7 +77,7 @@ describe('ask command dispatcher', () => {
 
   it('rejects unknown commands with the supported command list', () => {
     expect(() => getAskCommand('unknown')).toThrow(
-      'Supported commands: engines, queries, query-lifecycle, query-structure, operator-facts, operator-statistics-summary, query-diff'
+      'Supported commands: engines, queries, query-lifecycle, query-structure, operator-facts, operator-statistics-summary, query-diff, run-compare'
     );
   });
 });

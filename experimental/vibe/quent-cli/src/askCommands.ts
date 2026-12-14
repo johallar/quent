@@ -6,11 +6,13 @@ import type { AskCommand } from './askCommand.types';
 import { discoveryCommands } from './discoveryCommands';
 import { createQuestionCommand } from './questionCommand';
 import { queryDiffCommand } from './queryDiff';
+import { runCompareCommand } from './runCompare';
 
 const commands = [
   ...discoveryCommands,
   ...[...questionRegistry.values()].map(createQuestionCommand),
   queryDiffCommand,
+  runCompareCommand,
 ];
 
 export const askCommandRegistry: ReadonlyMap<string, AskCommand> = new Map(
